@@ -184,3 +184,30 @@ test('strategie slim: kiest airco-eerst of cv-eerst op basis van prijs', () => {
   d = decide({ now: at(18), settings: s, thermostat: nest, memory: mem(), rooms });
   assert.equal(d.effectiveStrategy, 'hybride');
 });
+
+test('ochtend: alleen de airco van de woonkamer mag bijspringen', () => {
+  const s = {
+    ...settings,
+    schedule: validateSchedule([
+      { days: [0, 1, 2, 3, 4, 5, 6], start: '07:00', end: '08:00', target: 20.5, rooms: ['woonkamer'] },
+      { days: [0, 1, 2, 3, 4, 5, 6], start: '17:00', end: '20:00', target: 20.5 },
+    ]),
+  };
+  const rooms = [{ id: 'woonkamer', temp: 19 }, { id: 'fenna', temp: 18 }];
+  let d = decide({ now: at(7, 30), settings: s, thermostat: nest, memory: mem(), rooms });
+  assert.equal(d.aircoCmds.woonkamer.mode, 'heat');
+  assert.equal(d.aircoCmds.fenna, null);
+  assert.deepEqual(d.thermostatCmd, { target: 20.5 }, 'Nest stookt gewoon mee');
+  // Een airco die de app aan had, gaat uit als hij niet meedoet
+  d = decide({ now: at(7, 30), settings: s, thermostat: nest, memory: mem({ aircoOn: { fenna: 'heat' }, aircoSince: { fenna: at(7, 25).getTime() } }), rooms });
+  assert.deepEqual(d.aircoCmds.fenna, { mode: 'off' });
+  // Voorverwarmen kijkt alleen naar de woonkamer: 1.5 graad / 1.5 per uur = 60 min
+  d = decide({ now: at(6, 5), settings: s, thermostat: nest, memory: mem(), rooms });
+  assert.equal(d.mode, 'voorverwarmen');
+  assert.equal(d.aircoCmds.fenna, null);
+  d = decide({ now: at(5, 55), settings: s, thermostat: nest, memory: mem(), rooms });
+  assert.equal(d.mode, 'nacht');
+  // Avond: alle airco's
+  d = decide({ now: at(18), settings: s, thermostat: nest, memory: mem(), rooms });
+  assert.equal(d.aircoCmds.fenna.mode, 'heat');
+});

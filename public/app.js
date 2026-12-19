@@ -170,16 +170,25 @@ function renderSchedule(schedule) {
     el('td', {}, el('input', { type: 'time', value: p.end, class: 'end', onchange: markDirty })),
     el('td', {}, el('input', { type: 'number', step: '0.5', min: '10', max: '30', value: p.target, class: 'tgt', onchange: markDirty })),
     el('td', {}, el('button', { class: 'small secondary', onclick: () => { const sc = readSchedule(); sc.splice(i, 1); renderSchedule(sc); markDirty(); } }, 'Weg')),
+    el('td', { class: 'rooms-cell' }, el('div', { class: 'days rooms-pick' }, el('span', { class: 'muted' }, 'Airco mag helpen in:'), (state.rooms || []).map((r) =>
+      el('label', {}, el('input', { type: 'checkbox', value: r.id, checked: !p.rooms || p.rooms.includes(r.id) ? '' : false, onchange: markDirty }), r.name)))),
   )));
 }
 
 function readSchedule() {
-  return [...$('schedule').querySelectorAll('tr')].map((tr) => ({
-    days: [...tr.querySelectorAll('.days input:checked')].map((x) => Number(x.value)),
-    start: tr.querySelector('.start').value,
-    end: tr.querySelector('.end').value,
-    target: Number(tr.querySelector('.tgt').value),
-  }));
+  return [...$('schedule').querySelectorAll('tr')].map((tr) => {
+    const all = [...tr.querySelectorAll('.rooms-pick input')];
+    const picked = all.filter((x) => x.checked).map((x) => x.value);
+    const p = {
+      days: [...tr.querySelectorAll('td:first-child .days input:checked')].map((x) => Number(x.value)),
+      start: tr.querySelector('.start').value,
+      end: tr.querySelector('.end').value,
+      target: Number(tr.querySelector('.tgt').value),
+    };
+    // Alles aangevinkt = alle kamers (geen beperking). Niets aangevinkt = geen airco.
+    if (picked.length < all.length) p.rooms = picked.length ? picked : ['-'];
+    return p;
+  });
 }
 
 function markDirty() {

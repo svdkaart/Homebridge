@@ -24,7 +24,10 @@ export function validateSchedule(schedule) {
     if (!Number.isFinite(target) || target < 10 || target > 30) {
       throw new Error(`Periode ${i + 1}: doeltemperatuur moet tussen 10 en 30 liggen`);
     }
-    return { days, start: p.start, end: p.end, target };
+    const out = { days, start: p.start, end: p.end, target };
+    // Optioneel: alleen deze kamers mogen hun airco gebruiken. Leeg of weg = alle kamers.
+    if (Array.isArray(p.rooms) && p.rooms.length) out.rooms = p.rooms.map(String);
+    return out;
   });
 }
 
@@ -44,7 +47,7 @@ function intervalsAround(schedule, now) {
       start.setMinutes(s);
       const end = new Date(day.getTime());
       end.setMinutes(e);
-      out.push({ start, end, target: p.target });
+      out.push({ start, end, target: p.target, rooms: p.rooms || null });
     }
   }
   return out.sort((a, b) => a.start - b.start);

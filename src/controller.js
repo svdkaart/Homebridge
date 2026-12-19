@@ -63,6 +63,7 @@ export function decide({ now, settings, rooms, thermostat, memory, economics = n
   let target = settings.setbackTemperature;
   let period = null;
   let preheatFrom = null;
+  let aircoRooms = null; // null = alle kamers mogen hun airco gebruiken
 
   const next = nextPeriod(settings.schedule, now);
 
@@ -74,12 +75,14 @@ export function decide({ now, settings, rooms, thermostat, memory, economics = n
     if (period) {
       mode = 'comfort';
       target = period.target;
+      aircoRooms = period.rooms;
       reasons.push(`Schema actief tot ${hhmm(period.end)}, doel ${target}°C.`);
     } else if (next) {
       // Slim voorverwarmen: per kamer uitrekenen hoe lang opwarmen duurt.
       let lead = 0;
       for (const r of rooms) {
         if (r.temp == null) continue;
+        if (next.rooms && !next.rooms.includes(r.id)) continue;
         const rate = memory.rates?.[r.id] ?? tuning.defaultRate;
         lead = Math.max(lead, leadMinutes(next.target - r.temp, rate, tuning.maxPreheatMinutes));
       }
@@ -87,6 +90,7 @@ export function decide({ now, settings, rooms, thermostat, memory, economics = n
       if (lead > 0 && nowMs >= preheatFrom.getTime()) {
         mode = 'voorverwarmen';
         target = next.target;
+        aircoRooms = next.rooms;
         reasons.push(`Voorverwarmen: ${lead} min nodig om om ${hhmm(next.start)} op ${next.target}°C te zijn.`);
       }
     }
@@ -124,9 +128,12 @@ export function decide({ now, settings, rooms, thermostat, memory, economics = n
     // Anti-pendel: binnen de comfortperiode niet sneller schakelen dan minCycleMinutes.
     const since = memory.aircoSince?.[r.id];
     const locked = comfort && since && nowMs - since < tuning.minCycleMinutes * 60000;
+    const allowed = !aircoRooms || aircoRooms.includes(r.id);
 
     let want = null;
-    if (locked) {
+    if (!allowed) {
+      want = null; // deze airco doet in deze periode niet mee
+    } else if (locked) {
       if (was) want = { mode: was, setpoint: round1(was === 'heat' ? target + tuning.aircoOffset : target) };
     } else if (comfort) {
       const deficit = target - r.temp;
@@ -153,7 +160,8 @@ export function decide({ now, settings, rooms, thermostat, memory, economics = n
     target,
     strategy: settings.strategy in STRATEGIES ? settings.strategy : 'hybride',
     effectiveStrategy: effective,
-    period: period ? { start: period.start.toISOString(), end: period.end.toISOString(), target: period.target } : null,
+    period: period ? { start: period.start.toISOString(), end: period.end.toISOString(), target: period.target, rooms: period.rooms } : null,
+    aircoRooms,
     next: next ? { start: next.start.toISOString(), end: next.end.toISOString(), target: next.target } : null,
     preheatFrom: preheatFrom ? preheatFrom.toISOString() : null,
     thermostatCmd,
