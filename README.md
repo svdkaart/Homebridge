@@ -126,6 +126,10 @@ Zet in `config.json`:
 - Vindt de app een sensor niet, dan neemt hij aan dat er iemand thuis is. Liever te warm dan te koud.
 - `temperature`: de temperatuur van de Nest als niemand thuis is, bijvoorbeeld 15. Zonder deze regel gebruikt de app de temperatuur voor buiten het schema.
 
+### De knop Afwezig
+
+De knop Afwezig op het dashboard is een reserve voor als je sensor het mis heeft. De app houdt het huis dan op de afwezig-temperatuur. De knop gaat vanzelf uit zodra een sensor van "niemand" naar "iemand thuis" springt. Je kunt hem ook zelf uitzetten.
+
 ### Met de Apple Home-app
 
 Heeft je Nest-plugin geen Eco-schakelaar, gebruik dan de thuis/afwezig-functie van Apple Home:

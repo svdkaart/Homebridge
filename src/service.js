@@ -234,6 +234,15 @@ export class ClimateService {
       this.memory.ecoByApp = false;
     }
     const result = evaluatePresence({ sensors, eco });
+    // Afwezig-knop gaat vanzelf uit zodra iemand thuiskomt: de sensor springt
+    // van "niemand" naar "iemand". Een ontbrekende sensor telt niet als thuiskomst.
+    if (sensors.length && !result.missing) {
+      if (this.memory.lastNobodyHome === true && !result.nobodyHome && this.memory.away) {
+        this.memory.away = false;
+        this.event('Iemand thuis: afwezig-knop gaat vanzelf uit');
+      }
+      this.memory.lastNobodyHome = result.nobodyHome;
+    }
     if (this.presence && this.presence.away !== result.away) {
       this.event(result.away ? `Afwezig. ${result.reason}` : 'Weer iemand thuis');
     }

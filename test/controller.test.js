@@ -303,3 +303,31 @@ test('uit-knop: app zet eigen airco\'s uit en stuurt daarna niets meer aan', asy
   assert.equal(svc.status().decision.mode, 'comfort');
   assert.ok(writes.length > 0, 'weer aan: app stuurt weer');
 });
+
+test('afwezig-knop gaat vanzelf uit als iemand thuiskomt', async () => {
+  const config = JSON.parse(fsx.readFileSync(new URL('../config.example.json', import.meta.url)));
+  config.away = { presenceSensors: ['Kevertje'], temperature: 15 };
+  const t = new Date('2026-12-19T15:00:00');
+  const kever = { uniqueId: 'k1', type: 'OccupancySensor', serviceName: 'Kevertje', values: { OccupancyDetected: 1 } };
+  const storage = { loadState: () => null, saveState() {}, appendHistory() {} };
+  const svc = new ClimateService({ config, client: {}, storage, clock: () => t, log: {} });
+
+  // Knop aan terwijl Kevertje "iemand thuis" meldt: blijft aan.
+  svc.setAway(true);
+  await svc.checkPresence([kever]);
+  assert.equal(svc.memory.away, true);
+
+  // Iedereen weg: knop blijft aan.
+  kever.values.OccupancyDetected = 0;
+  await svc.checkPresence([kever]);
+  assert.equal(svc.memory.away, true);
+
+  // Sensor even weg: telt niet als thuiskomst.
+  await svc.checkPresence([]);
+  assert.equal(svc.memory.away, true);
+
+  // Iemand komt thuis: knop gaat vanzelf uit.
+  kever.values.OccupancyDetected = 1;
+  await svc.checkPresence([kever]);
+  assert.equal(svc.memory.away, false);
+});
