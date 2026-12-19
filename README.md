@@ -124,6 +124,19 @@ Zet in `config.json`:
 - `ecoSwitch`: de Eco-schakelaar van je Nest, als je Nest-plugin die in Homebridge zet.
 - Zet de Nest zelf Eco aan, bijvoorbeeld via Home/Away Assist van Google, dan ziet de app dat ook als afwezig.
 - Vindt de app een sensor niet, dan neemt hij aan dat er iemand thuis is. Liever te warm dan te koud.
+- `temperature`: de temperatuur van de Nest als niemand thuis is, bijvoorbeeld 15. Zonder deze regel gebruikt de app de temperatuur voor buiten het schema.
+
+### Met de Apple Home-app
+
+Heeft je Nest-plugin geen Eco-schakelaar, gebruik dan de thuis/afwezig-functie van Apple Home:
+
+1. Installeer in Homebridge de plugin homebridge-dummy en maak een schakelaar "Iemand thuis". Zet "stateful" aan, zodat hij zijn stand onthoudt.
+2. Maak in de Home-app twee automatiseringen:
+   - "Als de eerste persoon thuiskomt": zet "Iemand thuis" aan.
+   - "Als de laatste persoon vertrekt": zet "Iemand thuis" uit.
+3. Zet in `config.json`: `"away": { "presenceSensors": ["Iemand thuis"], "temperature": 15 }`.
+
+Hiervoor heb je een woninghub nodig (Apple TV of HomePod), en moeten alle bewoners lid zijn van je woning in de Home-app met locatie aan.
 
 Met `npm run apparaten` zie je welke schakelaars en sensoren er zijn.
 

@@ -17,7 +17,8 @@
 
   "away": {
     "presenceSensors": [],
-    "ecoSwitch": ""
+    "ecoSwitch": "",
+    "temperature": 15
   },
 
   "prices": {

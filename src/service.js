@@ -103,9 +103,16 @@ export class ClimateService {
 
       const presence = await this.checkPresence(accessories);
 
+      // Afwezig: eventueel een eigen, lagere temperatuur voor de Nest (zoals Eco).
+      const away = this.memory.away || presence.away;
+      const awayTemp = Number(this.config.away?.temperature);
+      const settingsNow = away && Number.isFinite(awayTemp)
+        ? { ...this.settings, setbackTemperature: awayTemp }
+        : this.settings;
+
       const decision = decide({
         now,
-        settings: this.settings,
+        settings: settingsNow,
         rooms,
         thermostat,
         memory: { ...this.memory, away: this.memory.away || presence.away },

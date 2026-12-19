@@ -244,3 +244,8 @@ test('afwezig tijdens schema: geen airco en Nest op nachtstand', () => {
   assert.deepEqual(d.aircoCmds.a, { mode: 'off' });
   assert.deepEqual(d.thermostatCmd, { target: 16 });
 });
+
+test('afwezig met eigen temperatuur: Nest op 15 in plaats van 16', () => {
+  const d = decide({ now: at(18), settings: { ...settings, setbackTemperature: 15 }, thermostat: nest, memory: mem({ away: true }), rooms: [] });
+  assert.deepEqual(d.thermostatCmd, { target: 15 });
+});
