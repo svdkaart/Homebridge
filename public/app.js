@@ -68,7 +68,7 @@ function renderStatus() {
   const off = s.enabled === false;
   $('offBanner').hidden = !off;
   $('powerBtn').classList.toggle('active', off);
-  $('powerBtn').textContent = off ? 'App uit' : 'App aan';
+  $('powerBtn').textContent = off ? 'Zet app aan' : 'Zet app uit';
 
   const now = s.serverTime;
   $('rooms').replaceChildren(...(s.rooms || []).map((r) => {

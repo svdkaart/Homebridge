@@ -142,13 +142,13 @@ Met `npm run apparaten` zie je welke schakelaars en sensoren er zijn.
 
 ## App uitzetten en zelf bedienen
 
-Bovenaan het dashboard staat de knop "App aan". Tik erop om de app uit te zetten.
+Bovenaan het dashboard staat de knop "Zet app uit". Tik erop om de app uit te zetten. De knop heet daarna "Zet app aan".
 
 - De app zet alleen de airco's uit die hij zelf aanzette.
 - Daarna stuurt hij niets meer aan: geen Nest, geen airco's, geen Eco.
 - Je bedient de Nest en de airco's dan zelf, bijvoorbeeld in de Nest-app of Apple Home.
 - De app blijft wel meten, zodat de grafiek doorloopt.
-- Hij blijft uit, ook na een herstart, tot je op "Weer aanzetten" tikt.
+- Hij blijft uit, ook na een herstart, tot je op "Zet app aan" of "Weer aanzetten" tikt.
 
 ## Uitproberen zonder Pi
 
