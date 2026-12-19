@@ -138,4 +138,9 @@ input[type="number"] { width: 70px; }
   background: var(--warn); color: #16181d; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
 .off-banner button { background: #fff; color: #16181d; }
 
+.info-btn { width: 38px; padding-left: 0; padding-right: 0; font-weight: 700; font-style: italic; font-family: Georgia, serif; }
+.info-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.info-panel { margin-bottom: 16px; font-size: 14px; line-height: 1.45; }
+.info-panel p { margin: 0 0 10px; }
+.info-panel p:last-child { margin-bottom: 0; }
 [hidden] { display: none !important; }

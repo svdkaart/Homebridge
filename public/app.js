@@ -360,6 +360,12 @@ async function setEnabled(enabled) {
 }
 $('powerBtn').addEventListener('click', () => setEnabled(state.enabled === false));
 $('powerOnBtn').addEventListener('click', () => setEnabled(true));
+$('infoBtn').addEventListener('click', () => {
+  const open = $('infoPanel').hidden;
+  $('infoPanel').hidden = !open;
+  $('infoBtn').classList.toggle('on', open);
+  $('infoBtn').setAttribute('aria-expanded', String(open));
+});
 $('refreshBtn').addEventListener('click', async () => {
   state = await api('/api/refresh', { method: 'POST' });
   renderStatus();
