@@ -16,6 +16,7 @@
       <p id="summary" class="muted">Laden...</p>
     </div>
     <div class="header-actions">
+      <button id="powerBtn" class="secondary">App aan</button>
       <button id="awayBtn" class="secondary">Afwezig</button>
       <button id="refreshBtn" class="secondary" title="Nu verversen">Ververs</button>
     </div>
@@ -23,6 +24,10 @@
 
   <main>
     <div id="error" class="error" hidden></div>
+    <div id="offBanner" class="off-banner" hidden>
+      De app staat uit. Je bedient de Nest en de airco's nu zelf.
+      <button id="powerOnBtn" class="small">Weer aanzetten</button>
+    </div>
 
     <section class="status-strip">
       <div class="pill"><span class="muted">Stand</span><strong id="mode">-</strong></div>

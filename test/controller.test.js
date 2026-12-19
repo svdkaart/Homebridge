@@ -258,3 +258,48 @@ test('afwezig: beveiligingssysteem op "weg" betekent niemand thuis', () => {
   eufy.values.SecuritySystemCurrentState = 2; // nacht = wel thuis
   assert.equal(evaluatePresence({ sensors: [eufy] }).away, false);
 });
+
+import { ClimateService } from '../src/service.js';
+import { DemoHomebridge } from '../src/demo.js';
+import fsx from 'node:fs';
+
+test('uit-knop: app zet eigen airco\'s uit en stuurt daarna niets meer aan', async () => {
+  const config = JSON.parse(fsx.readFileSync(new URL('../config.example.json', import.meta.url)));
+  config.settings.schedule = [{ days: [0, 1, 2, 3, 4, 5, 6], start: '17:00', end: '20:00', target: 20.5 }];
+  let t = new Date('2026-12-19T17:30:00');
+  const clock = () => t;
+  const house = new DemoHomebridge(config, clock);
+  const writes = [];
+  const client = {
+    getAccessories: () => house.getAccessories(),
+    setCharacteristic: (id, type, value) => { writes.push({ id, type, value }); return house.setCharacteristic(id, type, value); },
+  };
+  const storage = { loadState: () => null, saveState() {}, appendHistory() {} };
+  const svc = new ClimateService({ config, client, storage, clock, log: {} });
+
+  await svc.tick();
+  const owned = Object.values(svc.memory.aircoOn).filter(Boolean).length;
+  assert.ok(owned > 0, 'airco\'s draaien in comfort');
+
+  svc.setEnabled(false);
+  writes.length = 0;
+  await svc.tick();
+  assert.equal(svc.status().enabled, false);
+  assert.equal(svc.status().decision.mode, 'uit');
+  assert.ok(writes.every((w) => w.type === 'Active' && w.value === 0), 'alleen airco uit');
+  assert.equal(writes.length, owned);
+  assert.equal(Object.values(svc.memory.aircoOn).filter(Boolean).length, 0);
+
+  // Daarna helemaal niets meer, ook niet als de gebruiker de Nest zelf omzet.
+  writes.length = 0;
+  const nest = (await house.getAccessories()).find((a) => a.type === 'Thermostat');
+  await house.setCharacteristic(nest.uniqueId, 'TargetTemperature', 22);
+  t = new Date(t.getTime() + 5 * 60000);
+  await svc.tick();
+  assert.equal(writes.length, 0);
+
+  svc.setEnabled(true);
+  await svc.tick();
+  assert.equal(svc.status().decision.mode, 'comfort');
+  assert.ok(writes.length > 0, 'weer aan: app stuurt weer');
+});

@@ -37,7 +37,7 @@ export class ClimateService {
       ...(saved.settings || {}),
     };
     this.memory = {
-      aircoOn: {}, aircoSince: {}, rates: {}, rateWindows: {}, overrides: {}, away: false, lastWrite: {}, ecoByApp: false,
+      aircoOn: {}, aircoSince: {}, rates: {}, rateWindows: {}, overrides: {}, away: false, disabled: false, lastWrite: {}, ecoByApp: false,
       ...(saved.memory || {}),
     };
   }
@@ -72,7 +72,7 @@ export class ClimateService {
         return { id: r.id, name: r.name, temp, source, aircoAcc, airco: readAirco(aircoAcc) };
       });
 
-      this.detectManualChanges(rooms, nowMs);
+      if (!this.memory.disabled) this.detectManualChanges(rooms, nowMs);
       updateRates(this.memory, rooms, nowMs);
 
       // Verlopen overrides opruimen
@@ -110,14 +110,30 @@ export class ClimateService {
         ? { ...this.settings, setbackTemperature: awayTemp }
         : this.settings;
 
-      const decision = decide({
-        now,
-        settings: settingsNow,
-        rooms,
-        thermostat,
-        memory: { ...this.memory, away: this.memory.away || presence.away },
-        economics: this.economics,
-      });
+      const decision = this.memory.disabled
+        ? {
+          mode: 'uit',
+          target: null,
+          strategy: this.settings.strategy,
+          next: null,
+          thermostatCmd: null,
+          aircoCmds: {},
+          reasons: ['De app staat uit. Hij stuurt de Nest en de airco\'s niet aan.'],
+        }
+        : decide({
+          now,
+          settings: settingsNow,
+          rooms,
+          thermostat,
+          memory: { ...this.memory, away: this.memory.away || presence.away },
+          economics: this.economics,
+        });
+      // Bij uitzetten: alleen de airco's uitzetten die de app zelf aanzette.
+      if (this.memory.disabled) {
+        for (const r of rooms) {
+          if (this.memory.aircoOn[r.id] && r.aircoAcc) decision.aircoCmds[r.id] = { mode: 'off' };
+        }
+      }
       if (presence.reason) decision.reasons.unshift(presence.reason);
       if (presence.missing) decision.reasons.push('Aanwezigheidssensor niet gevonden, de app neemt aan dat er iemand thuis is.');
       // In Eco-stand weigert de Nest een nieuwe temperatuur. Dan laten we hem met rust.
@@ -204,7 +220,9 @@ export class ClimateService {
     let eco = ecoAcc ? ecoAcc.values?.On === true || ecoAcc.values?.On === 1 : null;
 
     const first = evaluatePresence({ sensors, eco });
-    if (ecoAcc && first.nobodyHome && !eco) {
+    if (this.memory.disabled) {
+      // App staat uit: alleen lezen, niets schakelen.
+    } else if (ecoAcc && first.nobodyHome && !eco) {
       await this.write(ecoAcc, 'On', true, 'Niemand thuis: Nest naar Eco');
       this.memory.ecoByApp = true;
       eco = true;
@@ -286,6 +304,12 @@ export class ClimateService {
     this.event(away ? 'Afwezig-stand aan' : 'Afwezig-stand uit');
   }
 
+  setEnabled(enabled) {
+    this.memory.disabled = !enabled;
+    this.persist();
+    this.event(enabled ? 'App weer aan' : 'App uit. Je bedient de Nest en de airco\'s nu zelf.');
+  }
+
   status() {
     return {
       ...(this.lastStatus || {}),
@@ -298,6 +322,7 @@ export class ClimateService {
         .filter(([k]) => k !== 'slim' || this.pricesEnabled)
         .map(([k, v]) => [k, v.label])),
       away: this.memory.away,
+      enabled: !this.memory.disabled,
       presence: this.presence || null,
       events: this.events,
       timezone: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone,

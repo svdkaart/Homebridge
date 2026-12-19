@@ -67,6 +67,13 @@ export function createServer({ service, storage, password }) {
         return send(res, 200, service.status());
       }
 
+      if (p === '/api/enabled' && req.method === 'POST') {
+        const { enabled } = await readBody(req);
+        service.setEnabled(enabled !== false);
+        await service.tick();
+        return send(res, 200, service.status());
+      }
+
       if (p === '/api/refresh' && req.method === 'POST') {
         await service.tick();
         return send(res, 200, service.status());

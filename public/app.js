@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const DAYS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-const MODE_LABEL = { comfort: 'Comfort', voorverwarmen: 'Voorverwarmen', nacht: 'Buiten schema', afwezig: 'Afwezig' };
+const MODE_LABEL = { comfort: 'Comfort', voorverwarmen: 'Voorverwarmen', nacht: 'Buiten schema', afwezig: 'Afwezig', uit: 'Uit' };
 const COLORS = ['#e8590c', '#1c7ed6', '#2f9e44', '#9c36b5', '#c2255c', '#0c8599'];
 
 let state = null;
@@ -65,6 +65,10 @@ function renderStatus() {
   $('summary').textContent = `Gemiddeld ${fmtT(avg)} in huis, bijgewerkt ${s.t ? fmtTime(s.t) : '-'}`;
   $('awayBtn').classList.toggle('active', s.away);
   $('awayBtn').textContent = s.away ? 'Afwezig (aan)' : 'Afwezig';
+  const off = s.enabled === false;
+  $('offBanner').hidden = !off;
+  $('powerBtn').classList.toggle('active', off);
+  $('powerBtn').textContent = off ? 'App uit' : 'App aan';
 
   const now = s.serverTime;
   $('rooms').replaceChildren(...(s.rooms || []).map((r) => {
@@ -81,7 +85,7 @@ function renderStatus() {
     const pct = r.temp == null ? 0 : Math.max(0, Math.min(100, ((r.temp - (target - 4)) / 4) * 100));
     return el('div', { class: 'card room' },
       el('div', { class: 'line' }, el('span', {}, r.name), el('span', {}, r.source ? `meting: ${r.source}` : '')),
-      el('div', { class: 'temp' }, fmtT(r.temp), el('small', {}, ` / ${target}°`)),
+      el('div', { class: 'temp' }, fmtT(r.temp), el('small', {}, d.target != null ? ` / ${target}°` : '')),
       el('div', { class: 'bar' }, el('div', { style: `width:${pct}%` })),
       badge,
       el('div', { class: 'line meta' },
@@ -349,6 +353,13 @@ $('awayBtn').addEventListener('click', async () => {
   state = await api('/api/away', { method: 'POST', body: { away: !state.away } });
   renderStatus();
 });
+async function setEnabled(enabled) {
+  if (!enabled && !confirm('App uitzetten? De app zet dan alleen de airco\'s uit die hij zelf aanzette. Daarna stuurt hij niets meer aan tot je hem weer aanzet.')) return;
+  state = await api('/api/enabled', { method: 'POST', body: { enabled } });
+  renderStatus();
+}
+$('powerBtn').addEventListener('click', () => setEnabled(state.enabled === false));
+$('powerOnBtn').addEventListener('click', () => setEnabled(true));
 $('refreshBtn').addEventListener('click', async () => {
   state = await api('/api/refresh', { method: 'POST' });
   renderStatus();
