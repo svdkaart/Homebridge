@@ -211,3 +211,36 @@ test('ochtend: alleen de airco van de woonkamer mag bijspringen', () => {
   d = decide({ now: at(18), settings: s, thermostat: nest, memory: mem(), rooms });
   assert.equal(d.aircoCmds.fenna.mode, 'heat');
 });
+
+import { evaluatePresence, isPresent } from '../src/presence.js';
+
+test('afwezig: niemand thuis als alle sensoren niemand melden', () => {
+  const marcel = { type: 'OccupancySensor', values: { OccupancyDetected: 0 } };
+  const annet = { type: 'OccupancySensor', values: { OccupancyDetected: 1 } };
+  assert.equal(evaluatePresence({ sensors: [marcel, annet] }).away, false);
+  annet.values.OccupancyDetected = 0;
+  assert.equal(evaluatePresence({ sensors: [marcel, annet] }).away, true);
+  // Sensor niet gevonden: liever stoken dan koud
+  const r = evaluatePresence({ sensors: [marcel, null] });
+  assert.equal(r.away, false);
+  assert.equal(r.missing, true);
+  // Geen sensoren ingesteld: nooit automatisch afwezig
+  assert.equal(evaluatePresence({ sensors: [] }).away, false);
+});
+
+test('afwezig: Nest op Eco telt als afwezig', () => {
+  assert.equal(evaluatePresence({ sensors: [], eco: true }).away, true);
+  assert.equal(evaluatePresence({ sensors: [], eco: false }).away, false);
+  assert.equal(isPresent({ type: 'Switch', values: { On: true } }), true);
+  assert.equal(isPresent({ type: 'MotionSensor', values: { MotionDetected: false } }), false);
+});
+
+test('afwezig tijdens schema: geen airco en Nest op nachtstand', () => {
+  const d = decide({
+    now: at(18), settings, thermostat: nest, memory: mem({ away: true, aircoOn: { a: 'heat' } }),
+    rooms: [{ id: 'a', temp: 18 }],
+  });
+  assert.equal(d.mode, 'afwezig');
+  assert.deepEqual(d.aircoCmds.a, { mode: 'off' });
+  assert.deepEqual(d.thermostatCmd, { target: 16 });
+});

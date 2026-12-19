@@ -2,6 +2,7 @@
 
 import { decide, updateRates, STRATEGIES, DEFAULT_TUNING } from './controller.js';
 import { PriceService, compareHeatCost } from './prices.js';
+import { evaluatePresence, PRESENCE_TYPES, ECO_TYPES } from './presence.js';
 import { validateSchedule } from './schedule.js';
 import {
   findService, readThermostat, readAirco, readTemp,
@@ -36,7 +37,7 @@ export class ClimateService {
       ...(saved.settings || {}),
     };
     this.memory = {
-      aircoOn: {}, aircoSince: {}, rates: {}, rateWindows: {}, overrides: {}, away: false, lastWrite: {},
+      aircoOn: {}, aircoSince: {}, rates: {}, rateWindows: {}, overrides: {}, away: false, lastWrite: {}, ecoByApp: false,
       ...(saved.memory || {}),
     };
   }
@@ -100,9 +101,21 @@ export class ClimateService {
       this.economics = eco ? { ...eco, live: price.live, error: price.error } : null;
       if (!this.prices && this.settings.strategy === 'slim') this.settings.strategy = 'hybride';
 
+      const presence = await this.checkPresence(accessories);
+
       const decision = decide({
-        now, settings: this.settings, rooms, thermostat, memory: this.memory, economics: this.economics,
+        now,
+        settings: this.settings,
+        rooms,
+        thermostat,
+        memory: { ...this.memory, away: this.memory.away || presence.away },
+        economics: this.economics,
       });
+      if (presence.reason) decision.reasons.unshift(presence.reason);
+      if (presence.missing) decision.reasons.push('Aanwezigheidssensor niet gevonden, de app neemt aan dat er iemand thuis is.');
+      // In Eco-stand weigert de Nest een nieuwe temperatuur. Dan laten we hem met rust.
+      if (presence.eco === true) decision.thermostatCmd = null;
+      this.presence = presence;
 
       // Nest aansturen
       if (nestAcc && decision.thermostatCmd) {
@@ -164,6 +177,33 @@ export class ClimateService {
       this.lastError = { t: nowMs, message: err.message };
       this.log.error?.(`[klimaat] ${err.message}`);
     }
+  }
+
+  // Leest aanwezigheid en Eco. Zet de Nest op Eco als niemand thuis is,
+  // en weer uit Eco als er iemand thuiskomt (alleen als de app hem op Eco zette).
+  async checkPresence(accessories) {
+    const cfg = this.config.away || {};
+    const sensors = (cfg.presenceSensors || []).map((n) => findService(accessories, n, PRESENCE_TYPES));
+    const ecoAcc = cfg.ecoSwitch ? findService(accessories, cfg.ecoSwitch, ECO_TYPES) : null;
+    let eco = ecoAcc ? ecoAcc.values?.On === true || ecoAcc.values?.On === 1 : null;
+
+    const first = evaluatePresence({ sensors, eco });
+    if (ecoAcc && first.nobodyHome && !eco) {
+      await this.write(ecoAcc, 'On', true, 'Niemand thuis: Nest naar Eco');
+      this.memory.ecoByApp = true;
+      eco = true;
+    } else if (ecoAcc && !first.nobodyHome && eco && this.memory.ecoByApp && sensors.length) {
+      await this.write(ecoAcc, 'On', false, 'Iemand thuis: Nest uit Eco');
+      this.memory.ecoByApp = false;
+      eco = false;
+    } else if (ecoAcc && !eco) {
+      this.memory.ecoByApp = false;
+    }
+    const result = evaluatePresence({ sensors, eco });
+    if (this.presence && this.presence.away !== result.away) {
+      this.event(result.away ? `Afwezig. ${result.reason}` : 'Weer iemand thuis');
+    }
+    return result;
   }
 
   // Heeft iemand een airco die wij aanstuurden met de hand uitgezet of omgezet?
@@ -242,6 +282,7 @@ export class ClimateService {
         .filter(([k]) => k !== 'slim' || this.pricesEnabled)
         .map(([k, v]) => [k, v.label])),
       away: this.memory.away,
+      presence: this.presence || null,
       events: this.events,
       timezone: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone,
       serverTime: this.clock().getTime(),

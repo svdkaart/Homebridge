@@ -15,6 +15,9 @@ const USEFUL = {
   Thermostat: 'thermostaat (Nest of airco)',
   HeaterCooler: 'airco',
   TemperatureSensor: 'temperatuursensor',
+  Switch: 'schakelaar',
+  OccupancySensor: 'aanwezigheidssensor',
+  MotionSensor: 'bewegingssensor',
 };
 
 try {
@@ -24,8 +27,13 @@ try {
     console.log('Geen thermostaten, airco\'s of sensoren gevonden.');
   }
   for (const a of rows) {
-    const t = a.values?.CurrentTemperature;
-    console.log(`${USEFUL[a.type].padEnd(28)} "${a.serviceName}"${typeof t === 'number' ? `  (${t}°C)` : ''}`);
+    const v = a.values || {};
+    const t = v.CurrentTemperature;
+    const extra = typeof t === 'number' ? `  (${t}°C)`
+      : 'On' in v ? `  (${v.On ? 'aan' : 'uit'})`
+      : 'OccupancyDetected' in v ? `  (${v.OccupancyDetected ? 'iemand thuis' : 'niemand'})`
+      : 'MotionDetected' in v ? `  (${v.MotionDetected ? 'beweging' : 'geen beweging'})` : '';
+    console.log(`${USEFUL[a.type].padEnd(28)} "${a.serviceName}"${extra}`);
   }
   console.log('\nZet de naam tussen aanhalingstekens precies zo in config.json.');
 } catch (err) {

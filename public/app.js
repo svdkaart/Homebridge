@@ -52,6 +52,7 @@ function renderStatus() {
   if (s.error) $('error').textContent = `Probleem met Homebridge: ${s.error.message}`;
 
   $('mode').textContent = MODE_LABEL[d.mode] || '-';
+  if (d.mode === 'afwezig' && !s.away && s.presence?.reason) $('mode').textContent = `Afwezig (${s.presence.reason.replace('.', '').toLowerCase()})`;
   $('target').textContent = d.target != null ? `${d.target}°C` : '-';
   $('next').textContent = d.next ? `${fmtTime(d.next.start, true)} (${d.next.target}°)` : '-';
   $('strategyLabel').textContent = s.strategies?.[s.settings.strategy] || s.settings.strategy;

@@ -107,6 +107,26 @@ npm run prijzen
 
 6. Op je iPhone: open de pagina in Safari, tik op Delen, "Zet op beginscherm". Dan staat hij als app op je telefoon.
 
+## Afwezig: niet stoken als niemand thuis is
+
+De app kan zelf zien dat niemand thuis is. Dan gaan de airco's uit en gaat de Nest op Eco. Komt er iemand thuis, dan gaat de Nest weer uit Eco en volgt de app het schema.
+
+Zet in `config.json`:
+
+```json
+"away": {
+  "presenceSensors": ["Marcel thuis", "Annet thuis"],
+  "ecoSwitch": "Family Room Eco"
+}
+```
+
+- `presenceSensors`: aanwezigheidssensoren uit Homebridge, één per persoon. Bijvoorbeeld van de plugin homebridge-people, die kijkt of je telefoon op de wifi zit. Zijn alle sensoren "niemand", dan is het huis leeg.
+- `ecoSwitch`: de Eco-schakelaar van je Nest, als je Nest-plugin die in Homebridge zet.
+- Zet de Nest zelf Eco aan, bijvoorbeeld via Home/Away Assist van Google, dan ziet de app dat ook als afwezig.
+- Vindt de app een sensor niet, dan neemt hij aan dat er iemand thuis is. Liever te warm dan te koud.
+
+Met `npm run apparaten` zie je welke schakelaars en sensoren er zijn.
+
 ## Uitproberen zonder Pi
 
 ```bash

@@ -15,6 +15,11 @@
 
   "outdoorSensor": "Buitentemperatuur",
 
+  "away": {
+    "presenceSensors": [],
+    "ecoSwitch": ""
+  },
+
   "prices": {
     "enabled": false,
     "provider": "frank",
