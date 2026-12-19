@@ -137,3 +137,5 @@ input[type="number"] { width: 70px; }
 .off-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   background: var(--warn); color: #16181d; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
 .off-banner button { background: #fff; color: #16181d; }
+
+[hidden] { display: none !important; }
