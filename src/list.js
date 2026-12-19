@@ -18,7 +18,10 @@ const USEFUL = {
   Switch: 'schakelaar',
   OccupancySensor: 'aanwezigheidssensor',
   MotionSensor: 'bewegingssensor',
+  SecuritySystem: 'beveiligingssysteem',
 };
+
+const SECURITY = ['thuis', 'weg', 'nacht', 'uit', 'alarm'];
 
 try {
   const list = await client.getAccessories();
@@ -32,7 +35,8 @@ try {
     const extra = typeof t === 'number' ? `  (${t}°C)`
       : 'On' in v ? `  (${v.On ? 'aan' : 'uit'})`
       : 'OccupancyDetected' in v ? `  (${v.OccupancyDetected ? 'iemand thuis' : 'niemand'})`
-      : 'MotionDetected' in v ? `  (${v.MotionDetected ? 'beweging' : 'geen beweging'})` : '';
+      : 'MotionDetected' in v ? `  (${v.MotionDetected ? 'beweging' : 'geen beweging'})`
+      : 'SecuritySystemCurrentState' in v ? `  (${SECURITY[v.SecuritySystemCurrentState] ?? v.SecuritySystemCurrentState})` : '';
     console.log(`${USEFUL[a.type].padEnd(28)} "${a.serviceName}"${extra}`);
   }
   console.log('\nZet de naam tussen aanhalingstekens precies zo in config.json.');

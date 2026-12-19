@@ -249,3 +249,12 @@ test('afwezig met eigen temperatuur: Nest op 15 in plaats van 16', () => {
   const d = decide({ now: at(18), settings: { ...settings, setbackTemperature: 15 }, thermostat: nest, memory: mem({ away: true }), rooms: [] });
   assert.deepEqual(d.thermostatCmd, { target: 15 });
 });
+
+test('afwezig: beveiligingssysteem op "weg" betekent niemand thuis', () => {
+  const eufy = { type: 'SecuritySystem', values: { SecuritySystemCurrentState: 0 } };
+  assert.equal(evaluatePresence({ sensors: [eufy] }).away, false);
+  eufy.values.SecuritySystemCurrentState = 1;
+  assert.equal(evaluatePresence({ sensors: [eufy] }).away, true);
+  eufy.values.SecuritySystemCurrentState = 2; // nacht = wel thuis
+  assert.equal(evaluatePresence({ sensors: [eufy] }).away, false);
+});

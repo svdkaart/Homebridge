@@ -1,6 +1,9 @@
 // Afwezigheid: is er iemand thuis, en staat de Nest op Eco?
 
-export const PRESENCE_TYPES = ['OccupancySensor', 'MotionSensor', 'Switch'];
+export const PRESENCE_TYPES = ['OccupancySensor', 'MotionSensor', 'Switch', 'SecuritySystem'];
+
+// HomeKit-beveiligingssysteem: 0 thuis, 1 weg, 2 nacht, 3 uit, 4 alarm.
+const SECURITY_AWAY = 1;
 export const ECO_TYPES = ['Switch'];
 
 function truthy(v) {
@@ -13,6 +16,8 @@ export function isPresent(acc) {
   if (acc?.type === 'OccupancySensor') return truthy(v.OccupancyDetected);
   if (acc?.type === 'MotionSensor') return truthy(v.MotionDetected);
   if (acc?.type === 'Switch') return truthy(v.On);
+  // Alleen de stand "weg" betekent dat er niemand thuis is.
+  if (acc?.type === 'SecuritySystem') return v.SecuritySystemCurrentState !== SECURITY_AWAY;
   return false;
 }
 
