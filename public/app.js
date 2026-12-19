@@ -112,6 +112,8 @@ function renderStatus() {
 const ct = (eur) => (eur == null ? '-' : `${(eur * 100).toFixed(1)} ct`);
 
 function renderEnergy() {
+  $('energySection').hidden = !state.pricesEnabled;
+  if (!state.pricesEnabled) return;
   const e = state.economics;
   if (!e) {
     $('energy').replaceChildren(el('span', { class: 'muted' }, 'Nog geen prijsgegevens.'));

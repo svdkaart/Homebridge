@@ -29,6 +29,12 @@ Voorbeeld: elke dag van 17:00 tot 20:00 is het 20,5°C in elke kamer. De Nest do
 
 ## Slim op prijs (Frank Energie)
 
+Deze functie staat standaard uit. De app maakt dan geen verbinding met Frank Energie, en de kaart Energie en de strategie "Slim op prijs" zijn verborgen. Aanzetten doe je in `config.json`:
+
+```json
+"prices": { "enabled": true }
+```
+
 Met de strategie "Slim op prijs" kiest de app elke minuut de goedkoopste warmtebron.
 
 - De app haalt elk uur de dynamische stroom- en gasprijzen op bij Frank Energie. Daar is geen account voor nodig.

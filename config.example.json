@@ -16,6 +16,7 @@
   "outdoorSensor": "Buitentemperatuur",
 
   "prices": {
+    "enabled": false,
     "provider": "frank",
     "boilerEfficiency": 0.9,
     "copAt7": 4.0,
@@ -31,7 +32,7 @@
   ],
 
   "settings": {
-    "strategy": "slim",
+    "strategy": "hybride",
     "setbackTemperature": 16,
     "schedule": [
       { "days": [0, 1, 2, 3, 4, 5, 6], "start": "17:00", "end": "20:00", "target": 20.5 }

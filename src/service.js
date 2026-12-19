@@ -13,7 +13,9 @@ const MANUAL_OVERRIDE_MINUTES = 180;
 export class ClimateService {
   constructor({ config, client, storage, clock = () => new Date(), log = console, prices = null }) {
     this.config = config;
-    this.prices = prices || new PriceService(config.prices, log);
+    // Prijzen alleen gebruiken als "prices": { "enabled": true } in config.json staat.
+    this.pricesEnabled = Boolean(prices) || config.prices?.enabled === true;
+    this.prices = this.pricesEnabled ? (prices || new PriceService(config.prices, log)) : null;
     this.economics = null;
     this.client = client;
     this.storage = storage;
@@ -80,11 +82,15 @@ export class ClimateService {
       // Buitentemperatuur en energieprijzen
       const outdoorAcc = this.config.outdoorSensor ? findService(accessories, this.config.outdoorSensor, SENSOR_TYPES) : null;
       const outdoor = outdoorAcc ? readTemp(outdoorAcc) : null;
-      await this.prices.refresh(now);
-      const price = this.prices.current(now);
-      const eco = compareHeatCost({
-        electricity: price.electricity, gas: price.gas, outdoor, cfg: this.prices.cfg, previous: this.memory.priceChoice,
-      });
+      let price = null;
+      let eco = null;
+      if (this.prices) {
+        await this.prices.refresh(now);
+        price = this.prices.current(now);
+        eco = compareHeatCost({
+          electricity: price.electricity, gas: price.gas, outdoor, cfg: this.prices.cfg, previous: this.memory.priceChoice,
+        });
+      }
       if (eco && this.settings.strategy === 'slim' && this.memory.priceChoice && eco.choice !== this.memory.priceChoice) {
         this.event(eco.choice === 'airco'
           ? `Airco is nu goedkoper (${fmtCt(eco.aircoHeat)} tegen ${fmtCt(eco.gasHeat)} per kWh warmte)`
@@ -92,6 +98,7 @@ export class ClimateService {
       }
       if (eco) this.memory.priceChoice = eco.choice;
       this.economics = eco ? { ...eco, live: price.live, error: price.error } : null;
+      if (!this.prices && this.settings.strategy === 'slim') this.settings.strategy = 'hybride';
 
       const decision = decide({
         now, settings: this.settings, rooms, thermostat, memory: this.memory, economics: this.economics,
@@ -187,6 +194,7 @@ export class ClimateService {
     if (patch.schedule !== undefined) next.schedule = validateSchedule(patch.schedule);
     if (patch.strategy !== undefined) {
       if (!STRATEGIES[patch.strategy]) throw new Error('Onbekende strategie');
+      if (patch.strategy === 'slim' && !this.pricesEnabled) throw new Error('Zet eerst prices.enabled aan in config.json');
       next.strategy = patch.strategy;
     }
     if (patch.setbackTemperature !== undefined) {
@@ -228,8 +236,11 @@ export class ClimateService {
       error: this.lastError,
       settings: this.settings,
       economics: this.economics,
-      priceForecast: this.prices.upcoming(this.clock()),
-      strategies: Object.fromEntries(Object.entries(STRATEGIES).map(([k, v]) => [k, v.label])),
+      pricesEnabled: this.pricesEnabled,
+      priceForecast: this.prices ? this.prices.upcoming(this.clock()) : [],
+      strategies: Object.fromEntries(Object.entries(STRATEGIES)
+        .filter(([k]) => k !== 'slim' || this.pricesEnabled)
+        .map(([k, v]) => [k, v.label])),
       away: this.memory.away,
       events: this.events,
       timezone: process.env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone,
