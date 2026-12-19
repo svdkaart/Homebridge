@@ -127,7 +127,16 @@ export class ClimateService {
       // Nest aansturen
       if (nestAcc && decision.thermostatCmd) {
         for (const [type, value] of thermostatWrites(nestAcc, decision.thermostatCmd)) {
-          await this.write(nestAcc, type, value, `Nest doel naar ${value}°C`);
+          try {
+            await this.write(nestAcc, type, value, `Nest doel naar ${value}°C`);
+            this.nestRefused = false;
+          } catch (err) {
+            // Bij afwezigheid staat de Nest vaak zelf op Eco en weigert hij een nieuwe
+            // temperatuur. Dat is prima: dan stookt hij al niet. Geen foutmelding.
+            if (!presence.away) throw err;
+            if (!this.nestRefused) this.event('Nest weigert nieuwe temperatuur, waarschijnlijk staat hij zelf op Eco');
+            this.nestRefused = true;
+          }
         }
       }
 
